@@ -1,9 +1,30 @@
-import pygame
+"""Spawner responsible for feeding the world with new asteroids."""
+
+from __future__ import annotations
+
 import random
+
+import pygame
+
 from asteroid import Asteroid
-from constants import *
+from constants import (
+    ASTEROID_KINDS,
+    ASTEROID_MAX_RADIUS,
+    ASTEROID_MIN_RADIUS,
+    ASTEROID_SPAWN_RATE_SECONDS,
+    SCREEN_HEIGHT,
+    SCREEN_WIDTH,
+)
+
+_MIN_ASTEROID_SPEED = 40
+_MAX_ASTEROID_SPEED = 100
+_SPAWN_ANGLE_JITTER = 30
+
 
 class AsteroidField(pygame.sprite.Sprite):
+    """Periodically spawns asteroids at the edges of the screen."""
+
+    # (inward-direction, position-generator) for each of the four edges.
     edges = [
         [
             pygame.Vector2(1, 0),
@@ -27,24 +48,30 @@ class AsteroidField(pygame.sprite.Sprite):
         ],
     ]
 
-    def __init__(self):
-        pygame.sprite.Sprite.__init__(self, self.containers)
-        self.spawn_timer = 0.0
+    def __init__(self) -> None:
+        super().__init__(self.containers)
+        self.spawn_timer: float = 0.0
 
-    def spawn(self, radius, position, velocity):
+    def spawn(
+        self,
+        radius: float,
+        position: pygame.Vector2,
+        velocity: pygame.Vector2,
+    ) -> None:
         asteroid = Asteroid(position.x, position.y, radius)
         asteroid.velocity = velocity
 
-    def update(self, dt):
+    def update(self, dt: float) -> None:
         self.spawn_timer += dt
-        if self.spawn_timer > ASTEROID_SPAWN_RATE_SECONDS:
-            self.spawn_timer = 0
+        if self.spawn_timer <= ASTEROID_SPAWN_RATE_SECONDS:
+            return
 
-            # spawn a new asteroid at a random edge
-            edge = random.choice(self.edges)
-            speed = random.randint(40, 100)
-            velocity = edge[0] * speed
-            velocity = velocity.rotate(random.randint(-30, 30))
-            position = edge[1](random.uniform(0, 1))
-            kind = random.randint(1, ASTEROID_KINDS)
-            self.spawn(ASTEROID_MIN_RADIUS * kind, position, velocity)
+        self.spawn_timer = 0
+
+        edge = random.choice(self.edges)
+        speed = random.randint(_MIN_ASTEROID_SPEED, _MAX_ASTEROID_SPEED)
+        velocity = edge[0] * speed
+        velocity = velocity.rotate(random.randint(-_SPAWN_ANGLE_JITTER, _SPAWN_ANGLE_JITTER))
+        position = edge[1](random.uniform(0, 1))
+        kind = random.randint(1, ASTEROID_KINDS)
+        self.spawn(ASTEROID_MIN_RADIUS * kind, position, velocity)
